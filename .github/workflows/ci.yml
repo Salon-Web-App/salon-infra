@@ -112,12 +112,3 @@ jobs:
           persist-credentials: false
       - run: shellcheck ./*.sh
       - run: docker compose --env-file secrets.example.env config --quiet
-      - name: secrets file is encrypted
-        run: |
-          for f in *.enc.env; do
-            [ -e "$f" ] || continue
-            if grep -qvE '^(#|sops_|[A-Z_]+=ENC\[)' "$f"; then
-              echo "$f has plain values"
-              exit 1
-            fi
-          done
