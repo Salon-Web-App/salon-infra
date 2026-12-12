@@ -31,7 +31,7 @@
     validate: /usr/sbin/sshd -t -f %s
   notify: Reload ssh
 
-# before enabling ufw, or we lock ourselves out
+# keep above "Enable ufw" or ssh gets cut
 - name: Allow ssh from the lan
   community.general.ufw:
     rule: allow

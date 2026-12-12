@@ -1,4 +1,4 @@
-# the address comes from ~/.ssh/config, keep it out of git
+# ip is in ~/.ssh/config
 all:
   hosts:
     homelab:

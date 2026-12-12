@@ -4,7 +4,7 @@
     update_cache: true
     cache_valid_time: 3600
 
-# from the manual install, clashes with the repo below
+# old manual repo, conflicts with the new one
 - name: Remove the old tailscale repo
   ansible.builtin.file:
     path: "{{ item }}"
@@ -22,7 +22,7 @@
     signed_by: https://pkgs.tailscale.com/stable/ubuntu/{{ ansible_facts['distribution_release'] }}.noarmor.gpg
   register: tailscale_repo
 
-# joining the tailnet is manual: sudo tailscale up
+# then run tailscale up by hand
 - name: Install tailscale
   ansible.builtin.apt:
     name: tailscale
