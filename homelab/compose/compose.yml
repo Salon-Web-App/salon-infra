@@ -155,8 +155,30 @@ services:
       start_period: 30s
       start_interval: 2s
 
+  cloudflared:
+    <<: *hardening
+    image: cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+    command: [tunnel, --no-autoupdate, --metrics, "127.0.0.1:2000", run]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+    stop_grace_period: 35s
+    mem_limit: 128m
+    networks:
+      edge:
+        ipv4_address: 172.30.0.10 # nginx trusts this one
+    depends_on:
+      nginx:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
 networks:
-  # cloudflared gets 172.30.0.10
   edge:
     ipam:
       config:
