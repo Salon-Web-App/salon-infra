@@ -4,7 +4,7 @@ Infrastructure for the salon booking platform
 ([salon-backend](https://github.com/Salon-Web-App/salon-backend),
 [salon-frontend](https://github.com/Salon-Web-App/salon-frontend)).
 
-Stage 1 is in progress, see [homelab](homelab). Each stage adds its own
+Stage 1 is in progress, see [homelab](homelab) and [cloudflare](cloudflare). Each stage adds its own
 folder:
 
 | Stage | Target                                                              | Tools                                           |
