@@ -1,0 +1,3 @@
+// 22:15 utc is 04:00 in nepal
+Unattended-Upgrade::Automatic-Reboot "true";
+Unattended-Upgrade::Automatic-Reboot-Time "22:15";

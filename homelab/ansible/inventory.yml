@@ -1,0 +1,4 @@
+# the address comes from ~/.ssh/config, keep it out of git
+all:
+  hosts:
+    homelab:
