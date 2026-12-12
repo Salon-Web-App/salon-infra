@@ -1,0 +1,170 @@
+name: salon
+
+x-hardening: &hardening
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+x-backend: &backend
+  <<: *hardening
+  image: ghcr.io/salon-web-app/salon-backend:10d9010@sha256:a24bb33ad9013baa846ae3ea0e83afec8a33e2442580c81c6ba4119fe100eeb3
+  tmpfs: [/tmp]
+  stop_grace_period: 30s
+  mem_limit: 400m
+  networks: [app, data]
+
+x-backend-env: &backend-env
+  NODE_ENV: production
+  TZ: Asia/Kathmandu
+  BUSINESS_TZ: Asia/Kathmandu
+  LOG_LEVEL: info
+  DATABASE_URL: postgresql://salon:${POSTGRES_PASSWORD:?}@db:5432/salon
+  REDIS_URL: redis://redis:6379
+  FRONTEND_ORIGIN: https://salon.ravithapa.com
+  TRUST_PROXY: "1" # nginx
+  COOKIE_SECURE: "true"
+  ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:?}
+  JWT_SECRET: ${JWT_SECRET:?}
+  CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:?}
+  CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:?}
+  CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:?}
+  EMAIL_MODE: log # until smtp is set up
+  SMS_MODE: log
+
+services:
+  db:
+    <<: *hardening
+    image: postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    user: postgres
+    environment:
+      POSTGRES_USER: salon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: salon
+    volumes:
+      - db:/var/lib/postgresql/data
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70"]
+    shm_size: 128m
+    stop_grace_period: 60s
+    mem_limit: 768m
+    networks: [data]
+    healthcheck:
+      test:
+        ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "salon", "-d", "salon"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+      start_interval: 2s
+
+  redis:
+    <<: *hardening
+    image: redis:7.4.12-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    user: redis
+    command: [redis-server, --appendonly, "yes"]
+    volumes:
+      - redis:/data
+    mem_limit: 256m
+    networks: [data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s
+      start_interval: 2s
+
+  migrate:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: migrate
+    command: [node_modules/.bin/prisma, migrate, deploy]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: api
+    deploy:
+      replicas: 2
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3000/ready"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  worker:
+    <<: *backend
+    environment:
+      <<: *backend-env
+      SERVICE_NAME: worker
+    command: [node, src/jobs/worker.js]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  frontend:
+    <<: *hardening
+    image: ghcr.io/salon-web-app/salon-frontend:3dab43b@sha256:7a96a98a0f356f3368d4348dc8af6196c0aac22ae558a6ecf80e66e10393d3b3
+    tmpfs: [/tmp, "/app/.next/cache:uid=10001,gid=10001"]
+    stop_grace_period: 30s
+    mem_limit: 300m
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+
+  nginx:
+    <<: *hardening
+    image: nginxinc/nginx-unprivileged:1.30.6-alpine@sha256:f5116ed4606f3eb015dd4a8e28cb9b351476dc0ad4bc6e9f93b19cec130cdf03
+    ports:
+      - "127.0.0.1:8080:8080" # local only, ufw doesnt cover docker ports
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    tmpfs: ["/tmp:uid=101,gid=101"]
+    mem_limit: 64m
+    networks: [edge, app]
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+networks:
+  # cloudflared gets 172.30.0.10
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+  app:
+  data:
+    internal: true
+
+volumes:
+  db:
+  redis:
