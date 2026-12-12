@@ -46,3 +46,8 @@ terraform.rc
 # Ansible collections
 .collections/
 .ansible/
+
+# secrets, only the encrypted file goes in
+*.env
+!*.enc.env
+!*.example.env
