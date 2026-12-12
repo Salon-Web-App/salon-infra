@@ -1,3 +1,3 @@
 creation_rules:
-  - path_regex: homelab/compose/secrets\.enc\.env$
+  - path_regex: secrets\.enc\.env$
     age: age154qtcygclfe7d3wcpjdwdme3zq60xrrgj697p284qm2v42t33gfsk40n3u

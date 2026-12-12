@@ -3,15 +3,16 @@
 Runs the app on the [homelab server](../ansible). Images are pinned by digest
 and `deploy.sh` checks their cosign signature before anything starts.
 
-| File              | What it does                             |
-| ----------------- | ---------------------------------------- |
-| `compose.yml`     | the stack                                |
-| `nginx.conf`      | routing, real client IP from cloudflared |
-| `secrets.enc.env` | secrets, encrypted with SOPS and age     |
-| `compose.sh`      | `docker compose` with the secrets loaded |
-| `deploy.sh`       | verify signatures, pull, migrate, start  |
+| File                  | What it does                             |
+| --------------------- | ---------------------------------------- |
+| `compose.yml`         | the stack                                |
+| `nginx.conf`          | routing, real client IP from cloudflared |
+| `secrets.example.env` | names of the secrets the stack needs     |
+| `compose.sh`          | `docker compose` with the secrets loaded |
+| `deploy.sh`           | verify signatures, pull, migrate, start  |
 
-The age key is only on the server, in `/etc/salon/age.key`.
+Secrets are not in this repo. They are on the server in
+`/etc/salon/secrets.enc.env`, encrypted with the age key next to it.
 
 Run everything below as root (`sudo -i`) in `/opt/salon/infra/homelab/compose`.
 
@@ -30,11 +31,17 @@ roll back, revert that PR and deploy again. Migrations are not rolled back.
 First time:
 
 ```bash
-sops encrypt --filename-override secrets.enc.env secrets.example.env > secrets.enc.env
-SOPS_AGE_KEY_FILE=/etc/salon/age.key sops edit secrets.enc.env
+sops encrypt --filename-override secrets.enc.env secrets.example.env > /etc/salon/secrets.enc.env
 ```
 
-Commit the encrypted file. The second command also works for later changes.
+Edit them, also for later changes:
+
+```bash
+SOPS_AGE_KEY_FILE=/etc/salon/age.key sops edit /etc/salon/secrets.enc.env
+```
+
+Keep a copy of both files off the server, in different places.
+
 Changing `POSTGRES_PASSWORD` later needs an `ALTER USER` in the database too.
 
 ## Admin user

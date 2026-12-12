@@ -3,12 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export SOPS_AGE_KEY_FILE="${SOPS_AGE_KEY_FILE:-/etc/salon/age.key}"
+export SECRETS_FILE="${SECRETS_FILE:-/etc/salon/secrets.enc.env}"
 
 org=https://github.com/Salon-Web-App
 issuer=https://token.actions.githubusercontent.com
 
-if sops decrypt secrets.enc.env | grep '=CHANGE_ME$' >/dev/null; then
-  echo "secrets.enc.env still has CHANGE_ME values" >&2
+if sops decrypt "$SECRETS_FILE" | grep '=CHANGE_ME$' >/dev/null; then
+  echo "$SECRETS_FILE still has CHANGE_ME values" >&2
   exit 1
 fi
 
