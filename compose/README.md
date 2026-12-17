@@ -14,7 +14,7 @@ and `deploy.sh` checks their cosign signature before anything starts.
 Secrets are not in this repo. They are on the server in
 `/etc/salon/secrets.enc.env`, encrypted with the age key next to it.
 
-Run everything below as root (`sudo -i`) in `/opt/salon/infra/homelab/compose`.
+Run everything below as root (`sudo -i`) in `/opt/salon/infra/compose`.
 
 ## Deploy
 

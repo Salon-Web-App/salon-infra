@@ -15,7 +15,7 @@ updates:
       prefix: "ci"
 
   - package-ecosystem: docker-compose
-    directory: /homelab/compose
+    directory: /compose
     schedule:
       interval: weekly
       day: monday
@@ -28,16 +28,5 @@ updates:
       # needs a dump and restore
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
-    commit-message:
-      prefix: "chore(deps)"
-
-  - package-ecosystem: terraform
-    directory: /cloudflare
-    schedule:
-      interval: weekly
-      day: monday
-      timezone: Asia/Kathmandu
-    cooldown:
-      default-days: 7
     commit-message:
       prefix: "chore(deps)"
