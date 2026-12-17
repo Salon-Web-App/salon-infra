@@ -34,24 +34,6 @@ jobs:
           tar -xzf gitleaks.tar.gz gitleaks
       - run: ./gitleaks git --redact --verbose --no-banner .
 
-  ansible-lint:
-    name: ansible-lint
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: homelab/ansible
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12" # same as ubuntu 24.04
-      - run: "pip install --require-hashes --only-binary :all: -r requirements.txt"
-      - run: ansible-galaxy collection install -r requirements.yml
-      - run: ansible-lint --offline
-
   terraform:
     name: terraform
     runs-on: ubuntu-24.04
@@ -105,11 +87,10 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: homelab/compose
+        working-directory: compose
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: shellcheck ./*.sh ../portfolio/*.sh ../../cloudflare/*.sh
+      - run: shellcheck ./*.sh
       - run: docker compose --env-file secrets.example.env config --quiet
-      - run: docker compose -f ../portfolio/compose.yml config --quiet
