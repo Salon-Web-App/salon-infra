@@ -1,6 +1,6 @@
 # Homelab stack
 
-Runs the app on the [homelab server](../ansible). Images are pinned by digest
+Runs the app on the homelab server. Images are pinned by digest
 and `deploy.sh` checks their cosign signature before anything starts.
 
 | File                  | What it does                             |

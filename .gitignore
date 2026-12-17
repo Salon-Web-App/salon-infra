@@ -43,10 +43,6 @@ terraform.rc
 # Uncomment the line below if you want to ignore planout files.
 # planout
 
-# Ansible collections
-.collections/
-.ansible/
-
 # secrets stay on the server, encrypted or not
 *.env
 !*.example.env

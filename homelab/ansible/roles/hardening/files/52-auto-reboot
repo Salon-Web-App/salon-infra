@@ -1,3 +1,0 @@
-// 4am npt
-Unattended-Upgrade::Automatic-Reboot "true";
-Unattended-Upgrade::Automatic-Reboot-Time "22:15";
